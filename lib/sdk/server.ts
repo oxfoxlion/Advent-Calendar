@@ -52,7 +52,7 @@ export async function getSafeCalendarDays(calendarId: string, isAdmin: boolean =
     if (isAccessible && dayData) {
       return {
         day: dayNum,
-        type: dayData.content_type as any,
+        type: dayData.content_type as DayContent['type'],
         title: dayData.title,
         content: dayData.content,
         isLocked: false,

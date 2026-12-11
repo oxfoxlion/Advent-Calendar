@@ -108,7 +108,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         quantity={themeStyle.quantity}
         size={themeStyle.size}
         rotation={themeStyle.rotation}
-        animation={themeStyle.animation as any}
+        animation={themeStyle.animation}
       />
 
       <div className="max-w-4xl mx-auto relative z-10">

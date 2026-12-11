@@ -54,7 +54,18 @@ function getSpotifyEmbedUrl(url: string) {
 }
 
 // 解析內容（包含 quiz / map / scratch / typewriter / link）
-function parseContent(content: string | null, type: string) {
+type Quiz = { question: string; options: string[]; answer: string };
+
+type ParsedContent = {
+  url: string;
+  description: string;
+  text: string;
+  location: string;
+  quiz: Quiz | null;
+  isImage: boolean;
+};
+
+function parseContent(content: string | null, type: string): ParsedContent {
   if (!content)
     return {
       url: '',
@@ -66,8 +77,8 @@ function parseContent(content: string | null, type: string) {
     };
 
   try {
-    const data = JSON.parse(content);
-    if (typeof data !== 'object')
+    const data: unknown = JSON.parse(content);
+    if (data === null || typeof data !== 'object')
       return {
         url: '',
         description: '',
@@ -77,9 +88,18 @@ function parseContent(content: string | null, type: string) {
         isImage: false,
       };
 
+    const fields = data as Record<string, unknown>;
+    function text(key: string) {
+      const value = fields[key];
+      return typeof value === 'string' ? value : '';
+    }
+    const options = Array.isArray(fields.options)
+      ? fields.options.filter((option): option is string => typeof option === 'string')
+      : [];
+
     if (type === 'quiz')
       return {
-        quiz: data,
+        quiz: { question: text('question'), options, answer: text('answer') },
         url: '',
         description: '',
         text: '',
@@ -89,8 +109,8 @@ function parseContent(content: string | null, type: string) {
 
     if (type === 'map')
       return {
-        location: data.location,
-        description: data.description,
+        location: text('location'),
+        description: text('description'),
         url: '',
         text: '',
         quiz: null,
@@ -99,9 +119,9 @@ function parseContent(content: string | null, type: string) {
 
     if (type === 'scratch')
       return {
-        isImage: data.isImage,
-        url: data.url || '',
-        text: data.text || '',
+        isImage: fields.isImage === true,
+        url: text('url'),
+        text: text('text'),
         description: '',
         location: '',
         quiz: null,
@@ -109,14 +129,14 @@ function parseContent(content: string | null, type: string) {
 
     // image / video / spotify / typewriter / link 等一般媒體
     return {
-      url: data.url,
-      description: data.description || '',
-      text: data.text || '',
+      url: text('url'),
+      description: text('description'),
+      text: text('text'),
       location: '',
       quiz: null,
       isImage: false,
     };
-  } catch (e) {
+  } catch {
     return {
       text: content,
       url: '',
@@ -129,7 +149,7 @@ function parseContent(content: string | null, type: string) {
 }
 
 // Quiz Card (保持不變)
-function QuizCard({ data, onClose }: { data: any; onClose: () => void }) {
+function QuizCard({ data, onClose }: { data: Quiz; onClose: () => void }) {
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -373,7 +393,6 @@ function TypewriterCard({ text }: { text: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setDisplayedText('');
     let currentIndex = 0;
 
     const timer = setInterval(() => {
@@ -420,7 +439,7 @@ function TypewriterCard({ text }: { text: string }) {
   );
 }
 
-type ActiveMedia = { type: string; data: any } | null;
+type ActiveMedia = { type: string; data: ParsedContent } | null;
 
 export default function AdventGrid({
   days,
@@ -453,10 +472,15 @@ export default function AdventGrid({
   }, [activeMedia]);
 
   useEffect(() => {
-    const saved = JSON.parse(
-      localStorage.getItem(`advent-${slug}`) || '[]'
-    );
-    setOpened(saved);
+    const frame = requestAnimationFrame(() => {
+      try {
+        const saved: unknown = JSON.parse(localStorage.getItem(`advent-${slug}`) ?? '[]');
+        setOpened(Array.isArray(saved) ? saved.filter((day): day is number => typeof day === 'number') : []);
+      } catch {
+        setOpened([]);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [slug]);
 
   const handleOpen = (day: DayContent) => {
@@ -742,7 +766,7 @@ export default function AdventGrid({
                   'bg-white p-8 rounded-3xl'
                 )}
               >
-                {activeMedia.type === 'quiz' && (
+                {activeMedia.type === 'quiz' && activeMedia.data.quiz && (
                   <QuizCard
                     data={activeMedia.data.quiz}
                     onClose={() => setActiveMedia(null)}
@@ -853,7 +877,7 @@ export default function AdventGrid({
 
                 {activeMedia.type === 'typewriter' && (
                   <div className="bg-white p-8 rounded-3xl shadow-2xl min-h-[300px]">
-                    <TypewriterCard text={activeMedia.data.text} />
+                    <TypewriterCard key={activeMedia.data.text} text={activeMedia.data.text} />
                   </div>
                 )}
 

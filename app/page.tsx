@@ -116,7 +116,7 @@ export default function Home() {
     <main className="min-h-screen flex flex-col items-center justify-center py-20 p-4 transition-colors duration-700 relative"
       style={{ background: `linear-gradient(135deg, ${bgStart}, ${bgEnd})` }}
     >
-      <BackgroundDecoration pattern={pattern} quantity={quantity} size={size} rotation={rotation} animation={animation as any} />
+      <BackgroundDecoration pattern={pattern} quantity={quantity} size={size} rotation={rotation} animation={animation} />
 
       <div className="max-w-xl w-full space-y-8 relative z-10">
         

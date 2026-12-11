@@ -41,13 +41,15 @@ function parseJsonContent(content: string | null | undefined) {
   }
 }
 
+type EditorContentType = 'text' | 'image' | 'youtube' | 'quiz' | 'spotify' | 'map' | 'scratch' | 'typewriter' | 'link';
+
 export default function DayEditor({ slug, day, initialData }: Props) {
   const [isPending, setIsPending] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   
-  const [contentType, setContentType] = useState<'text' | 'image' | 'youtube' | 'quiz' | 'spotify' | 'map' | 'scratch' | 'typewriter' | 'link'>(
-    (initialData?.type === 'video' ? 'youtube' : (initialData?.type || 'text')) as any
+  const [contentType, setContentType] = useState<EditorContentType>(
+    (initialData?.type === 'video' ? 'youtube' : (initialData?.type || 'text')) as EditorContentType
   );
   
   const parsedData = parseJsonContent(initialData?.content ?? null);
@@ -71,8 +73,8 @@ export default function DayEditor({ slug, day, initialData }: Props) {
   const [correctAnswer, setCorrectAnswer] = useState(initialQuiz.answer);
 
   // 切換類型並預填預設值
-  const handleTypeChange = (newType: string) => {
-    setContentType(newType as any);
+  const handleTypeChange = (newType: EditorContentType) => {
+    setContentType(newType);
     
     if (newType === 'image' && !mediaUrl) setMediaUrl(DEFAULT_IMAGE);
     else if (newType === 'youtube' && !mediaUrl) setMediaUrl(DEFAULT_VIDEO);
@@ -150,7 +152,7 @@ export default function DayEditor({ slug, day, initialData }: Props) {
         <input name="title" defaultValue={initialData?.title || ''} placeholder={`標題 (預設顯示 Day ${day})`} className="w-full bg-white border border-slate-200 text-slate-800 rounded-xl p-2.5 text-sm placeholder:text-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all shadow-sm" />
         
         <div className="relative">
-          <select name="type" value={contentType} onChange={(e) => handleTypeChange(e.target.value)} className="w-full bg-white border border-slate-200 text-slate-800 rounded-xl p-2.5 pl-9 text-sm focus:border-indigo-500 outline-none cursor-pointer shadow-sm appearance-none">
+          <select name="type" value={contentType} onChange={(e) => handleTypeChange(e.target.value as EditorContentType)} className="w-full bg-white border border-slate-200 text-slate-800 rounded-xl p-2.5 pl-9 text-sm focus:border-indigo-500 outline-none cursor-pointer shadow-sm appearance-none">
             <option value="text">📄 純文字訊息</option>
             <option value="image">🖼️ 圖片 (網址+描述)</option>
             <option value="youtube">🎥 影片 (YouTube+描述)</option>

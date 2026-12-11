@@ -27,34 +27,30 @@ export default function FloatingGuestbook({ slug, initialMessages }: { slug: str
   const [readIds, setReadIds] = useState<string[]>([]);
   const [hasLoaded, setHasLoaded] = useState(false); 
 
-  // 1. 初始化：從 localStorage 讀取已讀紀錄
   useEffect(() => {
-    const saved = localStorage.getItem(`guestbook-read-${slug}`);
-    if (saved) {
+    const frame = requestAnimationFrame(() => {
       try {
-        setReadIds(JSON.parse(saved));
-      } catch (e) {
-        console.error('Failed to parse read messages', e);
+        const saved: unknown = JSON.parse(localStorage.getItem(`guestbook-read-${slug}`) ?? '[]');
+        setReadIds(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : []);
+      } catch {
+        setReadIds([]);
       }
-    }
-    setHasLoaded(true);
+      setHasLoaded(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [slug]);
 
-  // 2. 當視窗打開時，將當前所有訊息標記為已讀
   useEffect(() => {
-    if (isOpen && initialMessages.length > 0) {
-      const allIds = initialMessages.map(m => m.id);
-      
-      // 使用 Set 來合併新舊 ID，並去除重複
-      const uniqueIds = Array.from(new Set([...readIds, ...allIds]));
+    if (!isOpen || !hasLoaded || initialMessages.length === 0) return;
 
-      // 只有當已讀數量變多時才更新 (避免不必要的渲染/寫入)
-      if (uniqueIds.length > readIds.length) {
-        setReadIds(uniqueIds);
-        localStorage.setItem(`guestbook-read-${slug}`, JSON.stringify(uniqueIds));
-      }
-    }
-  }, [isOpen, initialMessages, readIds, slug]);
+    const frame = requestAnimationFrame(() => {
+      const uniqueIds = Array.from(new Set([...readIds, ...initialMessages.map((message) => message.id)]));
+      if (uniqueIds.length === readIds.length) return;
+      setReadIds(uniqueIds);
+      localStorage.setItem(`guestbook-read-${slug}`, JSON.stringify(uniqueIds));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen, hasLoaded, initialMessages, readIds, slug]);
 
   // 3. 計算未讀數量 (總訊息 - 已讀訊息)
   const unreadCount = initialMessages.filter(msg => !readIds.includes(msg.id)).length;

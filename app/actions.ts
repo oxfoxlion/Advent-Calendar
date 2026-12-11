@@ -146,7 +146,7 @@ export async function updatePasswords(formData: FormData) {
   const accessCode = formData.get('accessCode') as string;
   const useGuestPassword = formData.get('useGuestPassword') === 'on';
 
-  const updates: any = {};
+  const updates: { admin_code?: string; access_code?: string | null } = {};
 
   // 更新管理員密碼 (如果有填)
   if (adminCode && adminCode.trim() !== '') {

@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useId, useMemo } from 'react';
 
 type Props = {
   pattern?: string;
   quantity?: number;
   size?: number;
   rotation?: number;
-  animation?: 'none' | 'float' | 'twinkle' | 'fall';
+  animation?: string;
 };
 
 export default function BackgroundDecoration({ 
@@ -17,13 +17,18 @@ export default function BackgroundDecoration({
   rotation = 45, 
   animation = 'float' 
 }: Props) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const decorationId = useId();
 
   const items = useMemo(() => {
+    let seed = 0;
+    for (const character of decorationId) {
+      seed = (Math.imul(seed, 31) + character.charCodeAt(0)) >>> 0;
+    }
+    function nextSample() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
     // 限制數量在 0~100
     const count = Math.min(Math.max(quantity, 0), 100);
     const isFall = animation === 'fall';
@@ -31,24 +36,24 @@ export default function BackgroundDecoration({
     return Array.from({ length: count }).map((_, i) => ({
       id: i,
       // 隨機位置
-      left: `${Math.random() * 100}%`,
+      left: `${nextSample() * 100}%`,
       // 如果是掉落模式，強制從上方(-20%)開始；否則隨機分佈在畫面上
-      top: isFall ? `-${Math.random() * 20 + 10}%` : `${Math.random() * 100}%`,
+      top: isFall ? `-${nextSample() * 20 + 10}%` : `${nextSample() * 100}%`,
       
       // 隨機屬性 (基礎值由 props 決定)
       // 讓大小差異明顯一點：0.5倍 ~ 1.5倍的浮動
-      randomScale: 0.5 + Math.random(), 
+      randomScale: 0.5 + nextSample(),
       // 隨機旋轉偏移：-1 ~ +1 之間
-      randomRotate: (Math.random() - 0.5) * 2,
+      randomRotate: (nextSample() - 0.5) * 2,
       
       // 隨機動畫參數
-      duration: 5 + Math.random() * 10,
-      delay: Math.random() * -20,
-      opacity: 0.2 + Math.random() * 0.5,
+      duration: 5 + nextSample() * 10,
+      delay: nextSample() * -20,
+      opacity: 0.2 + nextSample() * 0.5,
     }));
-  }, [quantity, animation]); // 注意：size 和 rotation 不需要觸發重新生成，直接用 style 控制即可
+  }, [quantity, animation, decorationId]); // 注意：size 和 rotation 不需要觸發重新生成，直接用 style 控制即可
 
-  if (!pattern || !mounted) return null;
+  if (!pattern) return null;
 
   return (
     <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">

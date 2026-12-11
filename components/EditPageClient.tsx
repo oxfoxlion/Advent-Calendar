@@ -67,13 +67,12 @@ export default function EditPageClient({ profile, days, slug }: Props) {
 
   // 檢查是否需要顯示提醒 (每天顯示一次)
   useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    const storageKey = `admin-reminder-seen-${slug}`;
-    const lastSeen = localStorage.getItem(storageKey);
-
-    if (lastSeen !== today) {
-      setShowReminderModal(true);
-    }
+    const frame = requestAnimationFrame(() => {
+      const today = new Date().toISOString().split('T')[0];
+      const lastSeen = localStorage.getItem(`admin-reminder-seen-${slug}`);
+      setShowReminderModal(lastSeen !== today);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [slug]);
 
   const closeReminder = (shouldSave: boolean) => {
@@ -122,7 +121,7 @@ export default function EditPageClient({ profile, days, slug }: Props) {
         quantity={quantity}
         size={size}
         rotation={rotation}
-        animation={animation as any}
+        animation={animation}
       />
 
       <div className="relative z-10">
